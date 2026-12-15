@@ -1,0 +1,54 @@
+# Wayfacts catalog configuration.
+#
+# Everything the site shows comes from the sources declared here;
+# `dataherb catalog build` reads them and writes a static site to `dist/`.
+# See docs/config.md for every option.
+#
+# This repository is public: no tokens, keys or private URLs in this file.
+
+site:
+  title: Wayfacts
+  description: Open data that makes life decisions in Europe easier. Every dataset names the decision it helps with.
+  logo: null
+  accent: "#1f6f8b"
+  links:
+    - label: About
+      url: https://github.com/spikinglabs/wayfacts-catalog#readme
+    - label: Add a dataset
+      url: https://github.com/spikinglabs/wayfacts-catalog/blob/main/docs/adding-datasets.md
+  repository: https://github.com/spikinglabs/wayfacts-catalog
+
+stores:
+  # Public git repositories. Metadata and data files are read through raw URLs.
+  github:
+    type: git
+    raw_url_template: https://raw.githubusercontent.com/{repo}/{ref}/{path}
+    web_url_template: https://github.com/{repo}
+    default_ref: HEAD
+    # Name of an environment variable only; the workflow passes GitHub's own run token.
+    token_env: GITHUB_TOKEN
+
+catalog:
+  # One small file per dataset.
+  dirs:
+    - catalog
+  discover: []
+
+# Collection job status. Each gleanyard project writes _dataherb/status/<id>/latest.json
+# into its own repo (git stores cannot list folders, so the job ids are given).
+status:
+  sources:
+    - store: github
+      prefix: "spikinglabs/pt-lisboa-events-family@:_dataherb/status"
+      jobs: [pt-lisboa-events-family]
+  live: true
+  stale_grace: 0.5
+  history: 30
+
+explorer:
+  enabled: true
+  duckdb:
+    mode: cdn
+    version: 1.29.0
+  preview_rows: 200
+  max_browser_bytes: 500000000

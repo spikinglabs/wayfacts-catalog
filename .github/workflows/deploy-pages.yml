@@ -1,0 +1,64 @@
+# Rebuilds and publishes the catalog to GitHub Pages.
+#
+# Runs when the catalog or config changes, on a schedule (to pick up datasets
+# whose metadata changed in their own repos or buckets), and when a dataset
+# pipeline sends a `dataset-updated` repository_dispatch event.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Daily: status is read live in the browser, so the schedule only refreshes
+    # metadata from other repos. Pipelines can send `dataset-updated` for sooner.
+    - cron: "17 6 * * *"
+  repository_dispatch:
+    types: [dataset-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+
+      - name: Vendor DuckDB-WASM (only when explorer.duckdb.mode is vendored)
+        id: mode
+        run: echo "mode=$(uv run python -c "from dataherb.catalog.config import load_config; print(load_config().explorer['duckdb'].get('mode', 'cdn'))")" >> "$GITHUB_OUTPUT"
+      - if: steps.mode.outputs.mode == 'vendored'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - if: steps.mode.outputs.mode == 'vendored'
+        run: npm ci && npm run vendor
+
+      - name: Build
+        run: uv run dataherb catalog build
+        env:
+          # GitHub's own short-lived run token; every dataset repo is public.
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
