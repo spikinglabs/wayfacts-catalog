@@ -41,6 +41,9 @@ status:
     - store: github
       prefix: "spikinglabs/pt-lisboa-events-family@:_dataherb/status"
       jobs: [pt-lisboa-events-family]
+    - store: github
+      prefix: "spikinglabs/pt-lisboa-places-playgrounds@:_dataherb/status"
+      jobs: [pt-lisboa-places-playgrounds]
   live: true
   stale_grace: 0.5
   history: 30
